@@ -403,7 +403,7 @@ export default function HomePage() {
               transition={{ duration: 0.65, delay: 0.22 }}
               className="mt-6 max-w-md text-base leading-relaxed text-slate-400 sm:text-lg"
             >
-              GamerConnect's neural AI matches you with perfect teammates, local events, and gaming communities — in seconds, not hours.
+              GamerConnect&apos;s neural AI matches you with perfect teammates, local events, and gaming communities — in seconds, not hours.
             </motion.p>
 
             {/* CTAs */}
@@ -610,7 +610,7 @@ export default function HomePage() {
                       <p className="text-xs text-slate-500">{t.role}</p>
                     </div>
                   </div>
-                  <p className="text-sm leading-relaxed text-slate-300">"{t.quote}"</p>
+                  <p className="text-sm leading-relaxed text-slate-300">&quot;{t.quote}&quot;</p>
                   <div className="mt-4 flex gap-0.5">
                     {Array.from({ length: 5 }).map((_, s) => (
                       <span key={s} className="text-amber-400 text-sm">★</span>
