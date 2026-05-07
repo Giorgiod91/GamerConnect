@@ -2,6 +2,7 @@ import "~/styles/globals.css";
 
 import { type Metadata } from "next";
 import { Orbitron, Rajdhani } from "next/font/google";
+import LiveChat from "~/components/LiveChat";
 
 export const metadata: Metadata = {
   title: "GamerConnect | Meet, Match, Play",
@@ -27,7 +28,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="de" className={`${rajdhani.variable} ${orbitron.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <LiveChat />
+      </body>
     </html>
   );
 }
