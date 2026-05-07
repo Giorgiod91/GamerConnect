@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { REALTIME_SUBSCRIBE_STATES } from "@supabase/supabase-js";
 import { supabase, type ChatMessage } from "~/lib/supabase";
 
 const GAMER_PREFIXES = ["Neon", "Shadow", "Cyber", "Dark", "Ghost", "Storm", "Iron", "Void", "Blaze", "Frost"];
@@ -74,9 +75,9 @@ export default function LiveChat() {
         const state = channel.presenceState();
         setOnlineCount(Object.keys(state).length);
       })
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          await channel.track({ username });
+      .subscribe((status) => {
+        if (status === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
+          void channel.track({ username });
         }
       });
 
