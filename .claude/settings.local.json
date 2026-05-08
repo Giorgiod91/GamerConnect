@@ -2,7 +2,13 @@
   "permissions": {
     "allow": [
       "Bash(npm run *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(node -e ' *)",
+      "WebFetch(domain:www.giorgiodettmar.com)",
+      "WebFetch(domain:github.com)",
+      "Read(//c/Users/giorgiod/Projects/**)",
+      "Bash(npx create-next-app@latest portfolio --typescript --tailwind --eslint --app --src-dir --import-alias \"~/*\" --no-turbopack --yes)",
+      "Bash(npm install *)"
     ]
   }
 }
