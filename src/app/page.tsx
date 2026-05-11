@@ -3,6 +3,7 @@
 import { motion, type Variants, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useRef, useState, useEffect } from "react";
+import MatchPoolTeaser from "~/components/MatchPoolTeaser";
 
 // ── Rotating hero text ─────────────────────────────────────────────────────
 
@@ -621,6 +622,9 @@ export default function HomePage() {
             </motion.div>
           </div>
         </section>
+
+        {/* ─────────── Match Pool Teaser ─────────── */}
+        <MatchPoolTeaser />
 
         {/* ─────────── CTA ─────────── */}
         <section className="py-28">
