@@ -320,3 +320,73 @@ body {
   height: 1px;
   background: linear-gradient(90deg, rgba(34, 211, 238, 0.5), rgba(74, 222, 128, 0.5));
 }
+
+/* ── Glitch text effect ──────────────────────────────────────────────────── */
+
+@keyframes glitch-1 {
+  0%, 87%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0, 0); }
+  88%  { clip-path: inset(8% 0 84% 0);  transform: translate(-4px, 0); }
+  89%  { clip-path: inset(36% 0 58% 0); transform: translate(4px, 0);  }
+  90%  { clip-path: inset(62% 0 32% 0); transform: translate(-4px, 0); }
+  91%  { clip-path: inset(80% 0 14% 0); transform: translate(4px, 0);  }
+  92%  { clip-path: inset(0 0 100% 0);  transform: translate(0, 0);    }
+  95%  { clip-path: inset(22% 0 74% 0); transform: translate(-2px, 0); }
+  96%  { clip-path: inset(48% 0 48% 0); transform: translate(2px, 0);  }
+  97%  { clip-path: inset(72% 0 24% 0); transform: translate(-2px, 0); }
+}
+
+@keyframes glitch-2 {
+  0%, 88%, 100% { clip-path: inset(0 0 100% 0); transform: translate(0, 0); }
+  89%  { clip-path: inset(18% 0 78% 0); transform: translate(4px, 0);  }
+  90%  { clip-path: inset(44% 0 52% 0); transform: translate(-4px, 0); }
+  91%  { clip-path: inset(68% 0 28% 0); transform: translate(4px, 0);  }
+  92%  { clip-path: inset(0 0 100% 0);  transform: translate(0, 0);    }
+  96%  { clip-path: inset(30% 0 66% 0); transform: translate(2px, 0);  }
+  97%  { clip-path: inset(56% 0 40% 0); transform: translate(-2px, 0); }
+  98%  { clip-path: inset(82% 0 14% 0); transform: translate(2px, 0);  }
+}
+
+.glitch-text {
+  position: relative;
+  display: inline;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.glitch-text::before {
+  color: #ff0090;
+  animation: glitch-1 9s steps(1, end) infinite;
+}
+
+.glitch-text::after {
+  color: #00fff7;
+  animation: glitch-2 9s steps(1, end) infinite;
+  animation-delay: 0.15s;
+}
+
+/* ── Esports ticker bar ──────────────────────────────────────────────────── */
+
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.ticker-track {
+  display: flex;
+  white-space: nowrap;
+  animation: ticker-scroll 40s linear infinite;
+  will-change: transform;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}

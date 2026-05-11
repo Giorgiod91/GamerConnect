@@ -5,6 +5,103 @@ import Link from "next/link";
 import { useRef, useState, useEffect } from "react";
 import MatchPoolTeaser from "~/components/MatchPoolTeaser";
 
+// ── Beta Signup Modal ──────────────────────────────────────────────────────
+
+function BetaModal({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim()) return;
+    setSent(true);
+  };
+
+  return (
+    <motion.div
+      key="overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 32, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16, scale: 0.96 }}
+        transition={{ type: "spring", stiffness: 280, damping: 26 }}
+        className="w-full max-w-md overflow-hidden rounded-2xl border border-white/12 bg-[#0d1117] p-8 shadow-2xl shadow-black/60"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {sent ? (
+          <div className="py-4 text-center">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 20 }}
+              className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400/15 text-2xl"
+            >
+              ✓
+            </motion.div>
+            <p className="font-display text-xl text-white">You&apos;re on the list!</p>
+            <p className="mt-2 text-sm text-slate-400">We&apos;ll notify you at <span className="text-cyan-400">{email}</span> when your access is ready.</p>
+            <button
+              onClick={onClose}
+              className="mt-6 w-full rounded-xl bg-white/5 py-2.5 text-sm text-slate-300 transition hover:bg-white/10"
+            >
+              Close
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mb-6">
+              <div className="mb-1 flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
+                <span className="text-xs tracking-[0.2em] text-cyan-400 uppercase">Early Access</span>
+              </div>
+              <h2 className="font-display text-2xl text-white">Join the Beta</h2>
+              <p className="mt-1.5 text-sm text-slate-400">Get early access to GamerConnect — free, forever.</p>
+            </div>
+            <form onSubmit={submit} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs text-slate-500">Name</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="NeonWolf4821"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/30"
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs text-slate-500">Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-slate-600 outline-none transition focus:border-cyan-400/50 focus:ring-1 focus:ring-cyan-400/30"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 py-3 text-sm font-bold text-black shadow-lg shadow-cyan-500/25 transition hover:brightness-110"
+              >
+                Request Access →
+              </button>
+            </form>
+            <p className="mt-4 text-center text-xs text-slate-600">No spam. No credit card. Cancel anytime.</p>
+          </>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
 // ── Rotating hero text ─────────────────────────────────────────────────────
 
 function RotatingText({ words }: { words: string[] }) {
@@ -198,132 +295,235 @@ const fadeUp: Variants = {
   show:   { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// ── Neural Core visual panel ───────────────────────────────────────────────
+// ── Match Finder Panel ─────────────────────────────────────────────────────
 
-function NeuralCorePanel() {
+const PANEL_PLAYERS = [
+  { name: "NeonWolf4821", game: "CS2",     emoji: "🎯", skill: "Advanced", color: "#06b6d4", tags: ["⚔️ Ranked", "🇩🇪 DE"], delay: 0.55 },
+  { name: "StormHawk99",  game: "Valorant",emoji: "⚡", skill: "Casual",   color: "#10b981", tags: ["😎 Casual", "🤝 Meetup"], delay: 0.7  },
+  { name: "PhantomX9933", game: "LoL",     emoji: "🏆", skill: "Pro",      color: "#8b5cf6", tags: ["⚔️ Ranked", "📍 IRL"],   delay: 0.85 },
+];
+
+const GAME_FILTER = ["🎯 CS2", "⚡ Val", "🏆 LoL", "🔥 Apex", "+ 4"];
+
+function MatchFinderPanel({ onBeta }: { onBeta: () => void }) {
+  const [activeGame, setActiveGame] = useState(0);
+  const [matchFound, setMatchFound] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setMatchFound(true), 2600);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 40, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: 0.3, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      className="glass-panel relative mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] p-4 sm:p-6"
+      className="glass-panel relative mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] p-4 sm:p-5"
     >
-      {/* Inner glow orbs */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-cyan-400/20 blur-3xl"
+      {/* Ambient glow orbs */}
+      <motion.div aria-hidden
+        className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-cyan-400/15 blur-3xl"
         animate={{ x: [0, 14, -8, 0], y: [0, -12, 14, 0] }}
         transition={{ repeat: Infinity, duration: 9, ease: "easeInOut" }}
       />
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-6 left-4 h-28 w-28 rounded-full bg-violet-400/15 blur-2xl"
+      <motion.div aria-hidden
+        className="pointer-events-none absolute -bottom-6 left-4 h-28 w-28 rounded-full bg-violet-400/12 blur-2xl"
         animate={{ x: [0, -10, 16, 0], y: [0, 12, -10, 0] }}
         transition={{ repeat: Infinity, duration: 11, ease: "easeInOut" }}
       />
 
-      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/12 bg-slate-900/85 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-        {/* Header */}
-        <div className="mb-4 flex items-center justify-between text-xs uppercase tracking-widest">
-          <p className="font-display text-cyan-200">GC Neural Core</p>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/12 px-3 py-1 text-emerald-300">
-            <span className="dot-live" />
-            Live
+      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/12 bg-slate-900/85 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+
+        {/* App header bar */}
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <motion.span
+              className="h-2 w-2 rounded-full bg-emerald-400"
+              animate={{ scale: [1, 1.5, 1] }}
+              transition={{ repeat: Infinity, duration: 1.6 }}
+            />
+            <span className="font-display text-[11px] font-bold tracking-widest text-emerald-300 uppercase">Match Pool · Live</span>
+          </div>
+          <span className="rounded-full border border-cyan-400/20 bg-cyan-400/8 px-2.5 py-0.5 text-[10px] text-cyan-400">
+            {PANEL_PLAYERS.length} online
           </span>
         </div>
 
-        {/* Controller SVG with scan line */}
-        <div className="relative overflow-hidden rounded-2xl bg-slate-950/60 py-2">
-          <div className="scan-line" />
-          <motion.svg
-            viewBox="0 0 640 320"
-            className="w-full"
-            animate={{ y: [0, -5, 0] }}
-            transition={{ repeat: Infinity, duration: 5.5, ease: "easeInOut" }}
+        {/* Game filter pills */}
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+          {GAME_FILTER.map((g, i) => (
+            <button
+              key={g}
+              onClick={() => setActiveGame(i)}
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-bold transition ${
+                activeGame === i
+                  ? "bg-cyan-400/20 text-cyan-300 border border-cyan-400/30"
+                  : "border border-white/8 bg-white/[0.03] text-slate-500"
+              }`}
+            >
+              {g}
+            </button>
+          ))}
+          <div className="ml-auto shrink-0 rounded-lg border border-violet-400/20 bg-violet-400/8 px-2.5 py-1 text-[10px] font-bold text-violet-400">
+            Advanced
+          </div>
+        </div>
+
+        {/* Player cards */}
+        <div className="space-y-2">
+          {PANEL_PLAYERS.map((p) => (
+            <motion.div
+              key={p.name}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: p.delay, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold text-black"
+                  style={{ backgroundColor: p.color }}
+                >
+                  {p.name.slice(0, 2).toUpperCase()}
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-slate-900 bg-emerald-400" />
+                </div>
+                <div>
+                  <p className="font-display text-[11px] font-bold text-white">{p.name}</p>
+                  <div className="mt-0.5 flex items-center gap-1">
+                    <span className="text-[10px] text-slate-400">{p.emoji} {p.game}</span>
+                    <span className="text-slate-700">·</span>
+                    <span className="text-[10px]" style={{ color: p.color }}>{p.skill}</span>
+                    {p.tags.map((t) => (
+                      <span key={t} className="rounded bg-white/8 px-1 py-px text-[9px] text-slate-500">{t}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <button className="shrink-0 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold text-cyan-400 transition hover:bg-cyan-400/20">
+                Invite
+              </button>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Match found / searching bar */}
+        <AnimatePresence mode="wait">
+          {matchFound ? (
+            <motion.div
+              key="found"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-3 flex items-center justify-between rounded-xl border border-emerald-400/25 bg-emerald-400/8 px-3.5 py-2.5"
+            >
+              <div className="flex items-center gap-2 text-xs text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#4ade80]" />
+                Match found — 47 metrics · 2.1s
+              </div>
+              <motion.span
+                className="text-xs font-bold text-emerald-400"
+                animate={{ opacity: [1, 0.4, 1] }}
+                transition={{ repeat: Infinity, duration: 1.8 }}
+              >
+                ✓ Ready
+              </motion.span>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="searching"
+              className="mt-3 overflow-hidden rounded-xl border border-white/8 bg-white/[0.03]"
+            >
+              <div className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                <span className="text-slate-500">Neural Analysis</span>
+                <motion.span className="text-cyan-400" animate={{ opacity: [1, 0.3, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+                  Searching…
+                </motion.span>
+              </div>
+              <div className="h-0.5 w-full overflow-hidden bg-white/5">
+                <motion.div
+                  className="h-full bg-gradient-to-r from-cyan-400 via-violet-400 to-emerald-400"
+                  animate={{ x: ["-100%", "120%"] }}
+                  transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* CTA row */}
+        <div className="mt-3 flex gap-2">
+          <Link
+            href="/matchpool"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 py-2.5 text-[11px] font-bold text-black shadow-md shadow-cyan-500/20 transition hover:brightness-110"
           >
-            <defs>
-              <linearGradient id="ctrlFill" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.35" />
-              </linearGradient>
-              <linearGradient id="glowLine" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%"   stopColor="#22d3ee" />
-                <stop offset="40%"  stopColor="#a78bfa" />
-                <stop offset="100%" stopColor="#4ade80" />
-              </linearGradient>
-              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            <path
-              d="M123 101c31-16 74-25 130-25h134c56 0 99 9 130 25 27 14 46 38 52 67l13 62c8 37-14 73-51 84-27 8-58-2-74-24l-31-41H214l-31 41c-16 22-47 32-74 24-37-11-59-47-51-84l13-62c6-29 25-53 52-67Z"
-              fill="url(#ctrlFill)"
-            />
-            <rect x="210" y="150" width="48" height="14" rx="5" fill="#0f172a" />
-            <rect x="226" y="134" width="14" height="48" rx="5" fill="#0f172a" />
-            <circle cx="408" cy="140" r="12" fill="#0f172a" />
-            <circle cx="436" cy="164" r="12" fill="#0f172a" />
-            <circle cx="436" cy="116" r="12" fill="#0f172a" />
-            <circle cx="464" cy="140" r="12" fill="#0f172a" />
-            <circle cx="284" cy="202" r="26" fill="#111827" />
-            <circle cx="364" cy="202" r="26" fill="#111827" />
-
-            <motion.path
-              d="M196 224h248"
-              stroke="url(#glowLine)"
-              strokeWidth={5}
-              strokeLinecap="round"
-              filter="url(#glow)"
-              initial={{ pathLength: 0.05, opacity: 0.4 }}
-              animate={{ pathLength: [0.05, 1, 0.25], opacity: [0.3, 1, 0.4] }}
-              transition={{ repeat: Infinity, duration: 4.2, ease: "easeInOut" }}
-            />
-          </motion.svg>
-        </div>
-
-        {/* Stats row */}
-        <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-          {[["Latency", "12ms"], ["Status", "AI ON"], ["Squad", "4 / 5"]].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-              <p className="mb-0.5 text-[10px] text-slate-500">{label}</p>
-              <p className="font-display tracking-wider text-white">{value}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Match status */}
-        <motion.div
-          className="mt-3 flex items-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-400/8 px-3.5 py-2.5 text-xs text-cyan-200"
-          animate={{ opacity: [0.65, 1, 0.65] }}
-          transition={{ repeat: Infinity, duration: 2.8 }}
-        >
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
-          Matching · Duo accepted in 2.1s · 47 metrics analyzed
-        </motion.div>
-
-        {/* Floating metric pills */}
-        <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
-          {["Synergy 94%", "Skill Δ 0.2", "Timezone ✓", "Lang EN"].map((m) => (
-            <span key={m} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-400">
-              {m}
-            </span>
-          ))}
+            🎮 Open Match Pool
+          </Link>
+          <button
+            onClick={onBeta}
+            className="rounded-xl border border-white/12 bg-white/5 px-3 py-2.5 text-[11px] font-bold text-slate-300 transition hover:bg-white/10"
+          >
+            Join Beta
+          </button>
         </div>
       </div>
     </motion.div>
   );
 }
 
+// ── Esports ticker ─────────────────────────────────────────────────────────
+
+const TICKER_ITEMS = [
+  { icon: "🎯", text: "CS2 Premier Season Active" },
+  { icon: "⚡", text: "Valorant Champions Tour 2025" },
+  { icon: "🏆", text: "LoL Worlds Registration Open" },
+  { icon: "🔥", text: "Apex Global Series Finals" },
+  { icon: "🎮", text: "42,318 Players Online Now" },
+  { icon: "🌀", text: "Fortnite Chapter 6 Season 3" },
+  { icon: "🚀", text: "RLCS Spring Split" },
+  { icon: "💎", text: "Women-Only Lobbies Now Live" },
+  { icon: "📍", text: "Berlin LAN Event · May 22" },
+];
+
+function TickerBar() {
+  const doubled = [...TICKER_ITEMS, ...TICKER_ITEMS];
+  return (
+    <div className="relative overflow-hidden border-b border-white/6 bg-white/[0.015] py-2.5">
+      <div className="ticker-track">
+        {doubled.map((item, i) => (
+          <span key={i} className="inline-flex flex-shrink-0 items-center gap-2 px-6 text-[11px]">
+            <span>{item.icon}</span>
+            <span className="font-semibold uppercase tracking-widest text-slate-400">{item.text}</span>
+            <span className="text-white/15">◆</span>
+          </span>
+        ))}
+      </div>
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-[#020617] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-[#020617] to-transparent" />
+    </div>
+  );
+}
+
+// ── Floating rank badges ────────────────────────────────────────────────────
+
+const RANK_BADGES = [
+  { text: "◆ DIAMOND", color: "#22d3ee", x: "6%",  y: "20%", delay: 0,   dur: 8  },
+  { text: "★ MVP",     color: "#fbbf24", x: "85%", y: "12%", delay: 1.4, dur: 10 },
+  { text: "ACE!",      color: "#f97316", x: "90%", y: "50%", delay: 0.7, dur: 9  },
+  { text: "GG EZ",     color: "#4ade80", x: "3%",  y: "70%", delay: 2.1, dur: 11 },
+  { text: "CLUTCH",    color: "#a78bfa", x: "78%", y: "76%", delay: 1.8, dur: 7  },
+  { text: "TOP 1%",    color: "#ff4655", x: "12%", y: "84%", delay: 0.4, dur: 12 },
+];
+
 // ── Page ───────────────────────────────────────────────────────────────────
 
 export default function HomePage() {
+  const [betaOpen, setBetaOpen] = useState(false);
+
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-[#020617] text-white">
+      <AnimatePresence>
+        {betaOpen && <BetaModal onClose={() => setBetaOpen(false)} />}
+      </AnimatePresence>
 
       {/* ── Animated background ── */}
       <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
@@ -365,13 +565,30 @@ export default function HomePage() {
             ))}
           </nav>
 
-          <Link href="#" className="btn-primary text-sm">
+          <button onClick={() => setBetaOpen(true)} className="btn-primary text-sm">
             Join Beta →
-          </Link>
+          </button>
         </header>
 
+        {/* ─────────── Ticker ─────────── */}
+        <TickerBar />
+
         {/* ─────────── Hero ─────────── */}
-        <section className="mx-auto grid min-h-[calc(100vh-80px)] w-full max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
+        <section className="relative mx-auto grid min-h-[calc(100vh-80px)] w-full max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
+          {/* Floating rank badges */}
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {RANK_BADGES.map((badge) => (
+              <motion.div
+                key={badge.text}
+                className="absolute rounded-full border bg-white/[0.02] px-2.5 py-1 font-display text-[9px] font-bold tracking-widest backdrop-blur-sm"
+                style={{ color: badge.color, borderColor: `${badge.color}25`, left: badge.x, top: badge.y }}
+                animate={{ y: [0, -30, 0], opacity: [0.12, 0.38, 0.12] }}
+                transition={{ duration: badge.dur, delay: badge.delay, repeat: Infinity, ease: "easeInOut" }}
+              >
+                {badge.text}
+              </motion.div>
+            ))}
+          </div>
           <div>
             {/* Badge */}
             <motion.div
@@ -381,7 +598,9 @@ export default function HomePage() {
               className="mb-7 inline-flex w-fit items-center gap-2.5 rounded-full border border-white/12 bg-white/6 px-4 py-2 text-xs tracking-[0.26em] text-slate-300 uppercase backdrop-blur-xl"
             >
               <span className="dot-live" />
-              AI Gaming Platform · Now in Beta
+              <span>AI Gaming Platform</span>
+              <span className="text-white/20">·</span>
+              <span className="font-bold normal-case tracking-normal text-emerald-400">42,318 online</span>
             </motion.div>
 
             {/* Headline */}
@@ -391,7 +610,7 @@ export default function HomePage() {
               transition={{ duration: 0.75, delay: 0.1 }}
               className="font-display max-w-xl text-5xl leading-[1.04] sm:text-6xl lg:text-7xl"
             >
-              Find Your
+              <span className="glitch-text" data-text="Find Your">Find Your</span>
               <span className="mt-2 block min-h-[1.2em]">
                 <RotatingText words={HERO_WORDS} />
               </span>
@@ -414,11 +633,11 @@ export default function HomePage() {
               transition={{ duration: 0.55, delay: 0.36 }}
               className="mt-9 flex flex-wrap items-center gap-4"
             >
-              <Link href="#" className="btn-primary">
-                Start AI Match →
-              </Link>
-              <Link href="#" className="btn-secondary">
-                ▶ Watch Demo
+              <button onClick={() => setBetaOpen(true)} className="btn-primary">
+                Join Beta →
+              </button>
+              <Link href="/matchpool" className="btn-secondary">
+                🎮 Try Match Pool
               </Link>
             </motion.div>
 
@@ -442,7 +661,7 @@ export default function HomePage() {
             </motion.div>
           </div>
 
-          <NeuralCorePanel />
+          <MatchFinderPanel onBeta={() => setBetaOpen(true)} />
         </section>
 
         {/* ─────────── Stats Band ─────────── */}
@@ -684,11 +903,11 @@ export default function HomePage() {
                 transition={{ delay: 0.4 }}
                 className="relative mt-9 flex flex-wrap items-center justify-center gap-4"
               >
-                <Link href="#" className="btn-primary px-8 py-4 text-base">
-                  Start for Free →
-                </Link>
-                <Link href="#" className="btn-secondary px-8 py-4 text-base">
-                  Talk to Sales
+                <button onClick={() => setBetaOpen(true)} className="btn-primary px-8 py-4 text-base">
+                  Join Beta for Free →
+                </button>
+                <Link href="/matchpool" className="btn-secondary px-8 py-4 text-base">
+                  🎮 Try Match Pool
                 </Link>
               </motion.div>
             </motion.div>
