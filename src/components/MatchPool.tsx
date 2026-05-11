@@ -117,7 +117,6 @@ function PlayerCard({
 }) {
   const game = GAMES.find((g) => g.id === player.game);
   const skill = SKILL_LEVELS.find((s) => s.id === player.skill_level);
-  const style = PLAY_STYLES.find((s) => s.id === player.play_style);
 
   return (
     <motion.div
@@ -222,7 +221,7 @@ export default function MatchPool() {
   const leavePool = useCallback(async (id: string) => {
     if (!id) return;
     await supabase.from("match_pool").delete().eq("id", id);
-    channelRef.current?.unsubscribe();
+    void channelRef.current?.unsubscribe();
   }, []);
 
   useEffect(() => {
