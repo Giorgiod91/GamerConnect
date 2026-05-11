@@ -205,6 +205,7 @@ function RadarAnimation() {
 export default function MatchPool() {
   const [step, setStep] = useState<Step>("game");
   const [selectedGame, setSelectedGame] = useState<string>("");
+  const [myGender, setMyGender] = useState<"male" | "female" | "diverse" | "">("");
   const [prefs, setPrefs] = useState<Prefs>({
     skill: "casual",
     playStyle: "casual",
@@ -423,13 +424,53 @@ export default function MatchPool() {
               </div>
             </div>
 
+            {/* Gender selection */}
+            <div className="mb-5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
+                Ich bin
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "male", label: "Mann", emoji: "👨" },
+                    { id: "female", label: "Frau", emoji: "👩" },
+                    { id: "diverse", label: "Divers", emoji: "🏳️‍🌈" },
+                  ] as const
+                ).map((g) => (
+                  <motion.button
+                    key={g.id}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => {
+                      setMyGender(g.id);
+                      if (g.id !== "female") {
+                        setPrefs((p) => ({ ...p, genderFilter: "all" }));
+                      }
+                    }}
+                    className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors ${
+                      myGender === g.id
+                        ? "border-pink-400/60 bg-pink-400/10 text-white"
+                        : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20"
+                    }`}
+                  >
+                    <span className="text-xl">{g.emoji}</span>
+                    <span className="font-orbitron text-[11px] font-bold">{g.label}</span>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+
             {/* Toggles */}
             <div className="mb-6 space-y-3">
               <Toggle
                 label="Nur Frauen"
-                desc="Werde nur mit weiblichen Spielerinnen gematcht"
+                desc={
+                  myGender !== "female"
+                    ? "Nur für weibliche Spielerinnen verfügbar"
+                    : "Werde nur mit weiblichen Spielerinnen gematcht"
+                }
                 emoji="👩"
                 active={prefs.genderFilter === "women"}
+                disabled={myGender !== "female"}
                 color="pink"
                 onToggle={() =>
                   setPrefs((p) => ({
@@ -617,6 +658,7 @@ function Toggle({
   desc,
   emoji,
   active,
+  disabled = false,
   color,
   onToggle,
 }: {
@@ -624,23 +666,28 @@ function Toggle({
   desc: string;
   emoji: string;
   active: boolean;
+  disabled?: boolean;
   color: "pink" | "violet";
   onToggle: () => void;
 }) {
   const colors = {
-    pink: { border: "border-pink-400/40", bg: "bg-pink-400/10", dot: "bg-pink-400", track: "bg-pink-500" },
-    violet: { border: "border-violet-400/40", bg: "bg-violet-400/10", dot: "bg-violet-400", track: "bg-violet-500" },
+    pink: { border: "border-pink-400/40", bg: "bg-pink-400/10", track: "bg-pink-500" },
+    violet: { border: "border-violet-400/40", bg: "bg-violet-400/10", track: "bg-violet-500" },
   }[color];
 
   return (
     <button
-      onClick={onToggle}
+      onClick={disabled ? undefined : onToggle}
       className={`flex w-full items-center justify-between rounded-xl border p-3 text-left transition-colors ${
-        active ? `${colors.border} ${colors.bg}` : "border-white/10 bg-white/5"
+        disabled
+          ? "cursor-not-allowed border-white/5 bg-white/[0.02] opacity-40"
+          : active
+            ? `${colors.border} ${colors.bg}`
+            : "border-white/10 bg-white/5"
       }`}
     >
       <div className="flex items-center gap-3">
-        <span className="text-lg">{emoji}</span>
+        <span className="text-lg">{disabled ? "🔒" : emoji}</span>
         <div>
           <p className="text-sm font-semibold text-white">{label}</p>
           <p className="text-[11px] text-slate-500">{desc}</p>
@@ -648,11 +695,11 @@ function Toggle({
       </div>
       <div
         className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors ${
-          active ? colors.track : "bg-white/10"
+          active && !disabled ? colors.track : "bg-white/10"
         }`}
       >
         <motion.div
-          animate={{ x: active ? 20 : 2 }}
+          animate={{ x: active && !disabled ? 20 : 2 }}
           transition={{ type: "spring", stiffness: 500, damping: 30 }}
           className="absolute top-1 h-4 w-4 rounded-full bg-white shadow"
         />
