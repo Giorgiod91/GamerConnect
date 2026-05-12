@@ -295,356 +295,227 @@ const fadeUp: Variants = {
   show:   { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// ── Hero Slideshow ─────────────────────────────────────────────────────────
 
-const SLIDE_DURATION = 3800; // ms per slide
+// ── Neural Core Panel ─────────────────────────────────────────────────────
 
-// Slide 1: Match Found
-function SlideMatchFound() {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest">
-        <motion.span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#4ade80]"
-          animate={{ scale: [1, 1.6, 1] }} transition={{ repeat: Infinity, duration: 1.4 }} />
-        <span className="font-bold text-emerald-300">Match Found · 2.1s</span>
-        <span className="ml-auto text-slate-600">47 metrics</span>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {([
-          { name: "NeonWolf4821", rank: "◆ DIAMOND", game: "🎯 CS2", kd: "1.84", wr: "68%", color: "#06b6d4" },
-          { name: "PhantomX9933", rank: "◆ DIAMOND", game: "🎯 CS2", kd: "1.91", wr: "71%", color: "#8b5cf6" },
-        ] as { name: string; rank: string; game: string; kd: string; wr: string; color: string }[]).map((p) => (
-          <div key={p.name} className="rounded-xl border border-white/8 bg-white/[0.03] p-3 text-center">
-            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl text-sm font-black text-black"
-              style={{ backgroundColor: p.color }}>
-              {p.name.slice(0, 2).toUpperCase()}
-            </div>
-            <p className="font-display text-[11px] font-bold text-white">{p.name}</p>
-            <p className="mt-0.5 text-[9px]" style={{ color: p.color }}>{p.rank}</p>
-            <p className="mt-1 text-[9px] text-slate-500">{p.game}</p>
-            <div className="mt-2 grid grid-cols-2 gap-1 text-[9px]">
-              <div className="rounded-md bg-white/5 p-1"><span className="text-slate-600">K/D</span><br /><span className="font-bold text-white">{p.kd}</span></div>
-              <div className="rounded-md bg-white/5 p-1"><span className="text-slate-600">WR</span><br /><span className="font-bold text-white">{p.wr}</span></div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-[10px]">
-          <span className="text-slate-500">Compatibility</span>
-          <span className="font-bold text-emerald-400">97%</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
-          <motion.div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400"
-            initial={{ width: 0 }} animate={{ width: "97%" }}
-            transition={{ delay: 0.3, duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button className="rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-2.5 text-[11px] font-black text-black shadow-lg shadow-emerald-500/30">
-          ✓ Accept
-        </button>
-        <button className="rounded-xl border border-white/10 bg-white/5 py-2.5 text-[11px] font-bold text-slate-400">
-          ✕ Skip
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// Slide 2: Match Pool
-function SlideMatchPool() {
-  const players = [
-    { name: "NeonWolf4821", game: "CS2",      emoji: "🎯", skill: "Advanced", color: "#06b6d4" },
-    { name: "StormHawk99",  game: "Valorant",  emoji: "⚡", skill: "Casual",   color: "#10b981" },
-    { name: "PhantomX9933", game: "LoL",       emoji: "🏆", skill: "Pro",      color: "#8b5cf6" },
-  ];
-  const filters = ["🎯 CS2", "⚡ Val", "🏆 LoL", "🔥 Apex"];
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between text-[10px]">
-        <div className="flex items-center gap-1.5">
-          <motion.span className="h-2 w-2 rounded-full bg-cyan-400"
-            animate={{ scale: [1, 1.5, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} />
-          <span className="font-bold uppercase tracking-widest text-cyan-300">Match Pool</span>
-        </div>
-        <span className="text-slate-500">4,218 online</span>
-      </div>
-      <div className="flex gap-1.5">
-        {filters.map((f, i) => (
-          <span key={f} className={`rounded-lg px-2 py-1 text-[10px] font-bold ${i === 0 ? "border border-cyan-400/30 bg-cyan-400/15 text-cyan-300" : "border border-white/8 bg-white/[0.03] text-slate-600"}`}>
-            {f}
-          </span>
-        ))}
-      </div>
-      <div className="space-y-2">
-        {players.map((p, i) => (
-          <motion.div key={p.name}
-            initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.12, duration: 0.45 }}
-            className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5"
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-black text-black"
-                style={{ backgroundColor: p.color }}>
-                {p.name.slice(0, 2).toUpperCase()}
-                <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-[#0d1117] bg-emerald-400" />
-              </div>
-              <div>
-                <p className="font-display text-[11px] font-bold text-white">{p.name}</p>
-                <p className="text-[9px] text-slate-500">{p.emoji} {p.game} · <span style={{ color: p.color }}>{p.skill}</span></p>
-              </div>
-            </div>
-            <button className="rounded-lg border border-cyan-400/25 bg-cyan-400/8 px-2.5 py-1 text-[10px] font-bold text-cyan-400">
-              Invite
-            </button>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Slide 3: Tournament Live
-function SlideTournament() {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between text-[10px]">
-        <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-red-500/20 px-2 py-0.5 font-black text-red-400 uppercase tracking-widest">
-            🔴 LIVE
-          </span>
-          <span className="font-bold text-violet-300 uppercase tracking-widest">CS2 Champions Cup</span>
-        </div>
-        <span className="text-slate-600">2,840 watching</span>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-violet-500/20 bg-violet-500/5">
-        <div className="border-b border-white/5 px-3 py-1.5 text-[9px] font-bold uppercase tracking-widest text-slate-600">
-          Semifinals · Round 3/5
-        </div>
-        <div className="flex items-center gap-3 px-3 py-4">
-          <div className="flex flex-1 flex-col items-center gap-1">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/20 text-xl font-black text-cyan-300">NW</div>
-            <p className="text-[10px] font-bold text-white">NeonWolf</p>
-            <p className="text-[9px] text-cyan-400">◆ Diamond</p>
-          </div>
-          <div className="text-center">
-            <div className="flex items-baseline gap-2">
-              <motion.span className="font-display text-3xl font-black text-white"
-                animate={{ opacity: [1, 0.6, 1] }} transition={{ repeat: Infinity, duration: 2.5 }}>
-                16
-              </motion.span>
-              <span className="text-slate-600">:</span>
-              <span className="font-display text-3xl font-black text-slate-400">14</span>
-            </div>
-            <p className="mt-0.5 text-[9px] text-slate-600">Best of 5</p>
-          </div>
-          <div className="flex flex-1 flex-col items-center gap-1">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-400/20 text-xl font-black text-violet-300">SH</div>
-            <p className="text-[10px] font-bold text-white">StormHawk</p>
-            <p className="text-[9px] text-violet-400">◆ Diamond</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        {[
-          { label: "Map 1 · Mirage", w: "16", l: "8", done: true },
-          { label: "Map 2 · Inferno", w: "14", l: "16", done: true },
-          { label: "Map 3 · Nuke", w: "16", l: "14", done: true },
-        ].map((m) => (
-          <div key={m.label} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-1.5 text-[10px]">
-            <span className="text-slate-500">{m.label}</span>
-            <span className="font-bold text-white">{m.w} : {m.l}</span>
-          </div>
-        ))}
-      </div>
-
-      <button className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-violet-400 py-2.5 text-[11px] font-black text-white shadow-lg shadow-violet-500/30">
-        🎬 Watch Stream
-      </button>
-    </div>
-  );
-}
-
-// Slide 4: IRL Geo Meetup
-function SlideGeoMeetup() {
-  const events = [
-    { name: "Berlin LAN Party",    dist: "2.3km", spots: 12, color: "#f97316", dot: "bg-orange-400" },
-    { name: "Valorant Open Cup",   dist: "5.1km", spots: 4,  color: "#06b6d4", dot: "bg-cyan-400"   },
-    { name: "Casual FPS Meetup",   dist: "8.4km", spots: 28, color: "#10b981", dot: "bg-emerald-400" },
-  ];
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between text-[10px]">
-        <div className="flex items-center gap-1.5">
-          <motion.span className="h-2 w-2 rounded-full bg-orange-400"
-            animate={{ scale: [1, 1.5, 1] }} transition={{ repeat: Infinity, duration: 2 }} />
-          <span className="font-bold uppercase tracking-widest text-orange-300">Geo Radar · Berlin</span>
-        </div>
-        <span className="text-slate-600">3 events nearby</span>
-      </div>
-
-      {/* Radar ring visual */}
-      <div className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-xl border border-white/8 bg-[#020617]">
-        {[1, 2, 3].map((r) => (
-          <div key={r} className="absolute rounded-full border border-orange-400/15"
-            style={{ width: r * 64, height: r * 64 }} />
-        ))}
-        <motion.div className="absolute inset-0 rounded-xl"
-          animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-          style={{ background: "conic-gradient(from 0deg, transparent 70%, rgba(249,115,22,0.18) 88%, transparent 100%)" }} />
-        <span className="relative z-10 h-2 w-2 rounded-full bg-orange-400 shadow-[0_0_12px_#f97316]" />
-        {events.map((e, i) => {
-          const angles = [38, 130, 230];
-          const radii  = [40, 55, 48];
-          const x = Math.cos((angles[i]! * Math.PI) / 180) * radii[i]!;
-          const y = Math.sin((angles[i]! * Math.PI) / 180) * radii[i]!;
-          return (
-            <motion.span key={e.name}
-              className={`absolute h-2 w-2 rounded-full ${e.dot} shadow-lg`}
-              style={{ transform: `translate(${x}px, ${y}px)` }}
-              animate={{ scale: [1, 1.8, 1], opacity: [0.7, 1, 0.7] }}
-              transition={{ repeat: Infinity, duration: 2, delay: i * 0.5 }} />
-          );
-        })}
-      </div>
-
-      <div className="space-y-2">
-        {events.map((e) => (
-          <div key={e.name} className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className={`h-2 w-2 rounded-full ${e.dot}`} />
-              <div>
-                <p className="font-display text-[11px] font-bold text-white">{e.name}</p>
-                <p className="text-[9px] text-slate-500">{e.spots} spots left</p>
-              </div>
-            </div>
-            <span className="text-[10px] font-bold" style={{ color: e.color }}>{e.dist} →</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const SLIDES = [
-  { id: "match",      label: "⚡ Match",      accent: "#4ade80", component: <SlideMatchFound /> },
-  { id: "pool",       label: "🎮 Pool",       accent: "#22d3ee", component: <SlideMatchPool  /> },
-  { id: "tournament", label: "🏆 Tournament", accent: "#a78bfa", component: <SlideTournament /> },
-  { id: "geo",        label: "📍 Meetup",     accent: "#f97316", component: <SlideGeoMeetup  /> },
-] as const;
-
-function HeroSlideshow({ onBeta }: { onBeta: () => void }) {
-  const [idx, setIdx] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const startTimer = (startIdx: number) => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    setProgress(0);
-    const startTime = Date.now();
-    intervalRef.current = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const p = Math.min(elapsed / SLIDE_DURATION, 1);
-      setProgress(p);
-      if (p >= 1) {
-        setIdx((i) => (i + 1) % SLIDES.length);
-        startTimer((startIdx + 1) % SLIDES.length);
-      }
-    }, 30);
-  };
+function NeuralCorePanel() {
+  const [phase, setPhase] = useState<"scanning" | "found">("scanning");
 
   useEffect(() => {
-    startTimer(idx);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const t = setInterval(
+      () => setPhase((p) => (p === "scanning" ? "found" : "scanning")),
+      4200,
+    );
+    return () => clearInterval(t);
   }, []);
-
-  const goTo = (i: number) => {
-    setIdx(i);
-    startTimer(i);
-  };
-
-  const slide = SLIDES[idx]!;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 40, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: 0.3, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      className="glass-panel relative mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] p-4 sm:p-5"
+      className="glass-panel relative mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] p-4 sm:p-6"
     >
-      {/* Ambient glow — color follows active slide */}
-      <motion.div aria-hidden
-        className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full blur-3xl"
-        animate={{ backgroundColor: `${slide.accent}25` }}
-        transition={{ duration: 0.8 }}
+      {/* Ambient glow orbs */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute -right-8 -top-8 h-44 w-44 rounded-full bg-cyan-400/25 blur-3xl"
+        animate={{ x: [0, 16, -10, 0], y: [0, -14, 16, 0] }}
+        transition={{ repeat: Infinity, duration: 9, ease: "easeInOut" }}
       />
-      <motion.div aria-hidden
-        className="pointer-events-none absolute -bottom-6 left-4 h-32 w-32 rounded-full blur-2xl"
-        animate={{ backgroundColor: `${slide.accent}18` }}
-        transition={{ duration: 0.8 }}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-8 left-4 h-36 w-36 rounded-full bg-violet-400/20 blur-2xl"
+        animate={{ x: [0, -12, 18, 0], y: [0, 14, -12, 0] }}
+        transition={{ repeat: Infinity, duration: 11, ease: "easeInOut" }}
       />
 
-      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/12 bg-slate-900/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+      {/* Pulse rings */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full border border-cyan-400/15"
+            style={{ width: 160 + i * 70, height: 160 + i * 70 }}
+            animate={{ scale: [0.85, 1.55], opacity: [0.35, 0] }}
+            transition={{ repeat: Infinity, duration: 3.2, delay: i * 1.05, ease: "easeOut" }}
+          />
+        ))}
+      </div>
 
-        {/* Slide tab bar */}
-        <div className="flex border-b border-white/6">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.id}
-              onClick={() => goTo(i)}
-              className={`flex-1 py-2.5 text-[9px] font-bold uppercase tracking-wider transition-colors ${
-                i === idx ? "text-white" : "text-slate-600 hover:text-slate-400"
-              }`}
-              style={i === idx ? { color: slide.accent } : {}}
-            >
-              {s.label}
-            </button>
+      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/12 bg-slate-900/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-white/6 px-5 py-3 text-[11px] uppercase tracking-widest">
+          <div className="flex items-center gap-2">
+            <motion.div
+              className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]"
+              animate={{ scale: [1, 1.5, 1] }}
+              transition={{ repeat: Infinity, duration: 1.8 }}
+            />
+            <span className="font-display text-cyan-200">GC Neural Core</span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/12 px-3 py-1 text-emerald-300">
+            <span className="dot-live" />
+            Live
+          </span>
+        </div>
+
+        {/* Controller visual */}
+        <div className="relative overflow-hidden bg-slate-950/60 px-5 py-4">
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent"
+            animate={{ top: ["10%", "90%", "10%"] }}
+            transition={{ repeat: Infinity, duration: 3.2, ease: "easeInOut" }}
+          />
+          <motion.svg
+            viewBox="0 0 640 300"
+            className="w-full drop-shadow-[0_0_24px_rgba(34,211,238,0.18)]"
+            animate={{ y: [0, -6, 0] }}
+            transition={{ repeat: Infinity, duration: 5.5, ease: "easeInOut" }}
+          >
+            <defs>
+              <linearGradient id="ctrlFill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0.88" />
+                <stop offset="100%" stopColor="#64748b" stopOpacity="0.30" />
+              </linearGradient>
+              <linearGradient id="glowLine" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%"   stopColor="#22d3ee" />
+                <stop offset="40%"  stopColor="#a78bfa" />
+                <stop offset="100%" stopColor="#4ade80" />
+              </linearGradient>
+              <linearGradient id="rimGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stopColor="#22d3ee" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="#4ade80" stopOpacity="0.1" />
+              </linearGradient>
+              <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="softGlow" x="-10%" y="-10%" width="120%" height="120%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {/* Controller body */}
+            <path
+              d="M123 96c31-16 74-24 130-24h134c56 0 99 8 130 24 28 15 47 39 53 68l13 62c8 37-14 73-51 84-27 8-58-2-74-24l-31-41H214l-31 41c-16 22-47 32-74 24-37-11-59-47-51-84l13-62c6-29 25-53 53-68Z"
+              fill="url(#ctrlFill)"
+              stroke="url(#rimGlow)"
+              strokeWidth={1.5}
+            />
+            {/* D-pad */}
+            <rect x="208" y="148" width="48" height="13" rx="5" fill="#0f172a" />
+            <rect x="224" y="132" width="14" height="48" rx="5" fill="#0f172a" />
+            {/* Face buttons */}
+            <circle cx="408" cy="137" r="11" fill="#0f172a" />
+            <circle cx="435" cy="161" r="11" fill="#0f172a" />
+            <circle cx="435" cy="113" r="11" fill="#0f172a" />
+            <circle cx="462" cy="137" r="11" fill="#0f172a" />
+            {/* Button color dots */}
+            <circle cx="408" cy="137" r="5" fill="#22d3ee" opacity="0.7" />
+            <circle cx="435" cy="161" r="5" fill="#4ade80" opacity="0.7" />
+            <circle cx="435" cy="113" r="5" fill="#f97316" opacity="0.7" />
+            <circle cx="462" cy="137" r="5" fill="#a78bfa" opacity="0.7" />
+            {/* Analog sticks */}
+            <circle cx="284" cy="196" r="26" fill="#111827" />
+            <motion.circle
+              cx="284" cy="196" r="14" fill="#1e293b"
+              animate={{ cx: [284, 289, 278, 284], cy: [196, 191, 202, 196] }}
+              transition={{ repeat: Infinity, duration: 3.8, ease: "easeInOut" }}
+            />
+            <circle cx="364" cy="196" r="26" fill="#111827" />
+            <motion.circle
+              cx="364" cy="196" r="14" fill="#1e293b"
+              animate={{ cx: [364, 358, 370, 364], cy: [196, 202, 190, 196] }}
+              transition={{ repeat: Infinity, duration: 4.4, ease: "easeInOut" }}
+            />
+            {/* Neon glow strip */}
+            <motion.path
+              d="M196 218h248"
+              stroke="url(#glowLine)" strokeWidth={5} strokeLinecap="round"
+              filter="url(#neonGlow)"
+              initial={{ pathLength: 0.05, opacity: 0.4 }}
+              animate={{ pathLength: [0.05, 1, 0.25], opacity: [0.3, 1, 0.4] }}
+              transition={{ repeat: Infinity, duration: 4.2, ease: "easeInOut" }}
+            />
+            {/* Shoulder glow hints */}
+            <motion.rect x="140" y="72" width="60" height="10" rx="5"
+              fill="#22d3ee" opacity="0"
+              animate={{ opacity: [0, 0.5, 0] }}
+              transition={{ repeat: Infinity, duration: 2.6, delay: 0.8 }}
+              filter="url(#softGlow)"
+            />
+            <motion.rect x="440" y="72" width="60" height="10" rx="5"
+              fill="#a78bfa" opacity="0"
+              animate={{ opacity: [0, 0.5, 0] }}
+              transition={{ repeat: Infinity, duration: 2.6, delay: 1.6 }}
+              filter="url(#softGlow)"
+            />
+          </motion.svg>
+        </div>
+
+        {/* Stats row */}
+        <div className="grid grid-cols-3 gap-2 px-5 pb-1 pt-4 text-xs">
+          {[
+            { label: "Latency", value: "12ms",  color: "text-cyan-400",    border: "border-cyan-400/20" },
+            { label: "Status",  value: "AI ON", color: "text-emerald-400", border: "border-emerald-400/20" },
+            { label: "Squad",   value: "4 / 5", color: "text-violet-400",  border: "border-violet-400/20" },
+          ].map(({ label, value, color, border }) => (
+            <div key={label} className={`rounded-xl border ${border} bg-white/5 px-3 py-2.5`}>
+              <p className="mb-0.5 text-[10px] text-slate-500">{label}</p>
+              <p className={`font-display text-sm tracking-wider ${color}`}>{value}</p>
+            </div>
           ))}
         </div>
 
-        {/* Progress bar under tabs */}
-        <div className="h-px w-full bg-white/5">
-          <motion.div
-            className="h-full"
-            style={{ width: `${progress * 100}%`, backgroundColor: slide.accent }}
-            transition={{ duration: 0 }}
-          />
-        </div>
-
-        {/* Slide content with cinematic transition */}
-        <div className="min-h-[320px] p-4">
+        {/* Match status */}
+        <div className="px-5 pb-5 pt-3">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 36, scale: 1.04, filter: "blur(12px)" }}
-              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -24, scale: 0.93, filter: "blur(10px)" }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {slide.component}
-            </motion.div>
+            {phase === "scanning" ? (
+              <motion.div
+                key="scanning"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.35 }}
+                className="flex items-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-400/8 px-3.5 py-2.5 text-xs text-cyan-200"
+              >
+                <motion.span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"
+                  animate={{ scale: [1, 1.6, 1], opacity: [1, 0.5, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.3 }}
+                />
+                Scanning · 47 metrics · 4,218 players in pool
+              </motion.div>
+            ) : (
+              <motion.div
+                key="found"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.35 }}
+                className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-2.5 text-xs text-emerald-300"
+              >
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#4ade80]" />
+                ✓ Match Found · NeonWolf4821 · 97% Compatibility
+              </motion.div>
+            )}
           </AnimatePresence>
-        </div>
-
-        {/* Footer CTAs */}
-        <div className="flex gap-2 border-t border-white/6 p-3">
-          <Link
-            href="/matchpool"
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-[11px] font-black text-black shadow-md transition hover:brightness-110"
-            style={{ background: `linear-gradient(135deg, ${slide.accent}, ${slide.accent}aa)` }}
-          >
-            🎮 Try Match Pool
-          </Link>
-          <button
-            onClick={onBeta}
-            className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-[11px] font-bold text-slate-400 transition hover:bg-white/10"
-          >
-            Join Beta
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
+            {["Synergy 94%", "Skill Δ 0.2", "Timezone ✓", "Lang EN"].map((m) => (
+              <span key={m} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-slate-400">
+                {m}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </motion.div>
@@ -842,7 +713,7 @@ export default function HomePage() {
             </motion.div>
           </div>
 
-          <HeroSlideshow onBeta={() => setBetaOpen(true)} />
+          <NeuralCorePanel />
         </section>
 
         {/* ─────────── Stats Band ─────────── */}
