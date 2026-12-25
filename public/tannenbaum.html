@@ -56,32 +56,49 @@ select{background:var(--deep)}
 </main>
 <script>
 //DETECT
-function pitch(buf,sr){
-  const n=buf.length>>1,x=new Float32Array(n),s=sr/2,W=1400,T=320;
+// YIN-Differenzfunktion auf halber Abtastrate: kleiner Wert = Periode passt
+const T=320,W=1400;
+function lags(buf){
+  const n=buf.length>>1,x=new Float32Array(n),o=n-W-T,d=new Float32Array(T);
   for(let i=0;i<n;i++)x[i]=(buf[2*i]+buf[2*i+1])/2;
-  const o=n-W-T,d=new Float32Array(T);let sum=0;d[0]=1;
+  let sum=0;d[0]=1;
   for(let t=1;t<T;t++){let a=0;for(let i=o;i<o+W;i++){const e=x[i]-x[i+t];a+=e*e}sum+=a;d[t]=sum?a*t/sum:1}
+  return d;
+}
+function pitch(d,s){
   for(let t=18;t<T-1;t++)if(d[t]<.18){while(t<T-2&&d[t+1]<d[t])t++;
-    const a=d[t-1],b=d[t],c=d[t+1],q=a+c-2*b,f=s/(t+(q?(a-c)/(2*q):0));
-    return Math.round(69+12*Math.log2(f/440))}
+    const a=d[t-1],b=d[t],c=d[t+1],q=a+c-2*b;
+    return Math.round(69+12*Math.log2(s/(t+(q?(a-c)/(2*q):0))/440))}
   return null;
+}
+const best=(d,t)=>{let k=Math.max(2,Math.floor(t*.975)),m=k;for(;k<=Math.ceil(t*1.025)&&k<T;k++)if(d[k]<d[m])m=k;return m};
+// Klingt genau dieser Ton? Toleranter als pitch(), weil der gesuchte Ton bekannt ist
+function fits(d,s,m){
+  const t=s/(440*2**((m-69)/12)),k=best(d,t),v=d[k];
+  if(v>.32||d[k-1]<v||d[k+1]<v)return false;
+  return ![2,3].some(q=>d[best(d,t/q)]<v+.08);
 }
 // meldet einen Ton genau einmal pro Anschlag
 class Ear{
-  constructor(){this.last=null;this.cand=null;this.since=0;this.hist=[];this.at=-1e9;this.fresh=true;this.quiet=0;this.rms=0}
-  feed(buf,sr,t){
-    let e=0;const m=buf.length-2048;for(let i=m;i<buf.length;i++)e+=buf[i]*buf[i];
-    const r=this.rms=Math.sqrt(e/2048);
-    if(t-this.at>170){this.hist=this.hist.filter(h=>t-h[0]<150);if(r>.003&&this.hist.some(h=>r>h[1]*1.5))this.fresh=true;this.hist.push([t,r])}
-    if(r<.003){if(!this.quiet)this.quiet=t;if(t-this.quiet>60)this.fresh=true;this.cand=null;return null}
+  constructor(){this.last=null;this.cand=null;this.since=0;this.hit=0;this.hist=[];this.at=-1e9;this.fresh=true;this.quiet=0;this.rms=0}
+  emit(p,t){this.last=p;this.fresh=false;this.at=t;this.hist=[];this.hit=0;this.quiet=0;return p}
+  feed(buf,sr,t,goal){
+    let e=0,h=0;const n=buf.length,m=n-1536;
+    for(let i=m;i<n;i++){e+=buf[i]*buf[i];const q=buf[i]-buf[i-4];h+=q*q}
+    const r=this.rms=Math.sqrt(e/1536);h=Math.sqrt(h/1536);
+    if(t-this.at>130){this.hist=this.hist.filter(k=>t-k[0]<180);if(r>.001&&this.hist.some(k=>r>k[1]*RISE&&(h>k[2]*RISE||r>k[1]*1.25)))this.fresh=true;this.hist.push([t,r,h])}
+    if(r<.001){if(!this.quiet)this.quiet=t;if(t-this.quiet>50)this.fresh=true;this.cand=null;this.hit=0;return null}
     this.quiet=0;
-    const p=pitch(buf,sr);
-    if(p===null){this.cand=null;return null}
+    const d=lags(buf),s=sr/2;
+    if(goal!=null&&(goal!==this.last||this.fresh)&&fits(d,s,goal)){if(!this.hit)this.hit=t;if(t-this.hit>=45)return this.emit(goal,t)}else this.hit=0;
+    const p=pitch(d,s);
+    if(p===null||p===goal){this.cand=null;return null}
     if(p!==this.cand){this.cand=p;this.since=t;return null}
-    if(t-this.since<70||(p===this.last&&!this.fresh))return null;
-    this.last=p;this.fresh=false;this.at=t;this.hist=[];return p;
+    if(t-this.since<110||(p===this.last&&!this.fresh))return null;
+    return this.emit(p,t);
   }
 }
+const RISE=1.15;
 //END
 {
 const $=i=>document.getElementById(i),X='#dcdcdc';
@@ -111,7 +128,7 @@ function play(){const n=S[i];if(!n){demo=setTimeout(stopDemo,500);return}draw();
 $('demo').onclick=()=>{if(demo)return stopDemo();audio();i=0;$('demo').textContent='Stopp';$('hear').textContent='Schau zu und hör hin';play()};
 $('again').onclick=()=>{if(demo)return stopDemo();i=0;draw()};
 $('part').onchange=()=>{clearTimeout(demo);demo=0;$('demo').textContent='Vorspielen';i=0;load();draw()};
-function loop(){if(!on)return;raf=requestAnimationFrame(loop);if(demo)return;an.getFloatTimeDomainData(buf);const m=ear.feed(buf,ac.sampleRate,performance.now());$('lvl').firstChild.style.width=Math.min(100,Math.sqrt(ear.rms)*220)+'%';if(m!==null)got(m)}
+function loop(){if(!on)return;raf=requestAnimationFrame(loop);if(demo)return;an.getFloatTimeDomainData(buf);const m=ear.feed(buf,ac.sampleRate,performance.now(),S[i]?key[S[i].k].midi:null);$('lvl').firstChild.style.width=Math.min(100,Math.sqrt(ear.rms)*220)+'%';if(m!==null)got(m)}
 function micOff(){on=false;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;$('mic').textContent='Mikrofon starten';$('lvl').firstChild.style.width=0;$('hear').textContent='Mikrofon ist aus'}
 $('mic').onclick=async()=>{if(on)return micOff();if(busy)return;busy=true;$('warn').hidden=true;audio();
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
