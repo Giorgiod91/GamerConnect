@@ -56,13 +56,13 @@ button,select{font:700 15px/1.2 "Nunito Sans",system-ui,sans-serif;min-height:44
 </main>
 <script>
 //DETECT
-// YIN-Differenzfunktion auf halber Abtastrate: kleiner Wert = Periode passt
+// Weg A: YIN auf halber Abtastrate, schnell, für einen einzelnen Ton
 const T=320,W=1400;
-function lags(buf){
-  const n=buf.length>>1,x=new Float32Array(n),o=n-W-T,d=new Float32Array(T);
+function lags(buf,w){
+  const n=buf.length>>1,x=new Float32Array(n),o=n-w-T,d=new Float32Array(T);
   for(let i=0;i<n;i++)x[i]=(buf[2*i]+buf[2*i+1])/2;
   let sum=0;d[0]=1;
-  for(let t=1;t<T;t++){let a=0;for(let i=o;i<o+W;i++){const e=x[i]-x[i+t];a+=e*e}sum+=a;d[t]=sum?a*t/sum:1}
+  for(let t=1;t<T;t++){let a=0;for(let i=o+T-t;i<n-t;i++){const e=x[i]-x[i+t];a+=e*e}sum+=a;d[t]=sum?a*t/sum:1}
   return d;
 }
 function pitch(d,s){
@@ -71,35 +71,59 @@ function pitch(d,s){
     return Math.round(69+12*Math.log2(s/(t+(q?(a-c)/(2*q):0))/440))}
   return null;
 }
+const hz=m=>440*2**((m-69)/12);
 const best=(d,t)=>{let k=Math.max(2,Math.floor(t*.975)),m=k;for(;k<=Math.ceil(t*1.025)&&k<T;k++)if(d[k]<d[m])m=k;return m};
-// Klingt genau dieser Ton? Toleranter als pitch(), weil der gesuchte Ton bekannt ist
 function fits(d,s,m){
-  const t=s/(440*2**((m-69)/12)),k=best(d,t),v=d[k];
+  const t=s/hz(m),k=best(d,t),v=d[k];
   if(v>.32||d[k-1]<v||d[k+1]<v)return false;
   const q=d[k-1]+d[k+1]-2*v;if(Math.abs((k+(q?(d[k-1]-d[k+1])/(2*q):0))/t-1)>.032)return false;
   return ![2,3].some(q=>d[best(d,t/q)]<v+.08);
 }
+// Weg B: Obertöne des gesuchten Tons im Spektrum, klappt auch wenn andere Tasten noch klingen
+const N=2048,HANN=Float32Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));
+function amp(x,s,f){const w=2*Math.PI*f/s,c=2*Math.cos(w);let a=0,b=0;for(let i=0;i<N;i++){const y=x[i]*HANN[i]+c*a-b;b=a;a=y}return Math.sqrt(Math.max(0,a*a+b*b-c*a*b))*4/N}
+function parts(buf,sr,m){
+  const x=new Float32Array(N),o=buf.length-4*N,s=sr/4,f=hz(m);
+  for(let i=0;i<N;i++){const j=o+4*i;x[i]=(buf[j]+buf[j+1]+buf[j+2]+buf[j+3])/4}
+  const p=[1,2,3,4].map(h=>{const a=amp(x,s,f*h),u=amp(x,s,f*h*1.0595),d=amp(x,s,f*h/1.0595);return[a,a>1.5*u&&a>1.5*d]});
+  return{p,low:[.5,1.5].map(h=>amp(x,s,f*h))};
+}
 // meldet einen Ton genau einmal pro Anschlag
 class Ear{
-  constructor(){this.last=null;this.cand=null;this.since=0;this.hit=0;this.hist=[];this.at=-1e9;this.fresh=true;this.quiet=0;this.rms=0}
-  emit(p,t){this.last=p;this.fresh=false;this.at=t;this.hist=[];this.hit=0;this.quiet=0;return p}
-  feed(buf,sr,t,goal){
-    let e=0,h=0;const n=buf.length,m=n-1536;
+  constructor(){this.last=null;this.cand=null;this.since=0;this.hit=0;this.hist=[];this.at=-1e9;this.fresh=true;this.quiet=0;this.rms=0;this.goal=null;this.base=null;this.bhit=0}
+  emit(p,t){this.last=p;this.fresh=false;this.at=t;this.hist=[];this.hit=this.bhit=0;this.quiet=0;this.base=null;return p}
+  // Ist der gesuchte Ton gegenüber vorher neu dazugekommen?
+  rose(big,sr,t,goal){
+    if(goal!==this.goal){this.goal=goal;this.base=null;this.bhit=0}
+    const wait=this.at>0&&t-this.at<(goal===this.last?200:0);
+    const{p,low}=parts(big,sr,goal),v=[...p.map(q=>q[0]),...low];
+    if(!this.base||wait){this.base=v;this.bhit=0;return false}
+    const up=p.map((q,i)=>q[1]&&q[0]>.0004&&q[0]>this.base[i]*(goal===this.last?1.5:1.9)),b=this.base;
+    const top=Math.max(...p.map(q=>q[0])),under=low.some((q,i)=>q>b[4+i]*1.8&&q>top*.22);
+    this.base=v.map((q,i)=>Math.min(q,b[i]*1.004));
+    const strong=p.some((q,i)=>up[i]&&q[0]>this.rms*.18);
+    const ok=strong&&!under&&up.filter(Boolean).length>=2&&(up[0]||up[2]);
+    if(!ok){this.bhit=0;return false}
+    if(!this.bhit)this.bhit=t;return t-this.bhit>=30;
+  }
+  feed(big,sr,t,goal){
+    const buf=big.subarray(big.length-4096);let e=0,h=0;const n=buf.length,m=n-1536;
     for(let i=m;i<n;i++){e+=buf[i]*buf[i];const q=buf[i]-buf[i-4];h+=q*q}
     const r=this.rms=Math.sqrt(e/1536);h=Math.sqrt(h/1536);
     if(t-this.at>130){this.hist=this.hist.filter(k=>t-k[0]<180);if(r>.001&&this.hist.some(k=>r>k[1]*RISE&&(h>k[2]*RISE||r>k[1]*1.25)))this.fresh=true;this.hist.push([t,r,h])}
+    if(goal!=null&&this.rose(big,sr,t,goal))return this.emit(goal,t);
     if(r<.001){if(!this.quiet)this.quiet=t;if(t-this.quiet>50)this.fresh=true;this.cand=null;this.hit=0;return null}
     this.quiet=0;
-    const d=lags(buf),s=sr/2;
-    if(goal!=null&&(goal!==this.last||this.fresh)&&fits(d,s,goal)){if(!this.hit)this.hit=t;if(t-this.hit>=45)return this.emit(goal,t)}else this.hit=0;
+    const s=sr/2,d=lags(buf,W);
+    if(goal!=null&&(goal!==this.last||this.fresh)&&(fits(d,s,goal)||fits(lags(buf,600),s,goal))){if(!this.hit)this.hit=t;if(t-this.hit>=HOLD)return this.emit(goal,t)}else this.hit=0;
     const p=pitch(d,s);
     if(p===null||p===goal){this.cand=null;return null}
     if(p!==this.cand){this.cand=p;this.since=t;return null}
-    if(t-this.since<110||(p===this.last&&!this.fresh))return null;
-    return this.emit(p,t);
+    if(t-this.since<130||(p===this.last&&!this.fresh))return null;
+    this.last=p;this.fresh=false;this.at=t;this.hist=[];return p;
   }
 }
-const RISE=1.15;
+const RISE=1.15,HOLD=28;
 //END
 {
 const $=i=>document.getElementById(i);
@@ -137,7 +161,7 @@ function say(t){clearTimeout(tmr);$('say').textContent=t}
 function draw(){for(const k in el)el[k].style.background='#fff';const n=now();
   if(!n){const e=document.createElement('div');e.id='end';e.style.width='100%';e.textContent='★ Geschafft! Super gespielt.';$('cur').replaceChildren(e);$('nxt').replaceChildren();say('Noch mal? Tipp auf „Von vorn“');$('pos').textContent='';return}
   el[n.k].style.background=COL[n.k];tiles($('cur'),L[li].slice(ni),true);tiles($('nxt'),($('rep').checked?L[li]:L[li+1])||[],false);
-  $('pos').textContent='Zeile '+(li+1)+' von '+L.length;say('Drück '+nameOf(n.k))}
+  $('pos').textContent='Zeile '+(li+1)+' von '+L.length;say(ni&&L[li][ni-1].k===n.k?'Loslassen, dann noch mal '+nameOf(n.k):'Drück '+nameOf(n.k))}
 function step(){ni++;if(ni>=L[li].length){ni=0;if(demo||!$('rep').checked)li++}}
 function got(m){const n=now();if(!n)return;const g=MIDI[n.k],d=m-g;
   if(!d||($('oct').checked&&d%12===0)){step();draw();return}
@@ -157,7 +181,7 @@ function micOff(){on=false;stream?.getTracks().forEach(t=>t.stop());stream=null;
 $('mic').onclick=async()=>{if(on)return micOff();if(busy)return;busy=true;$('warn').hidden=true;audio();
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     if(ac.state!=='running')await ac.resume();
-    an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0;buf=new Float32Array(4096);ac.createMediaStreamSource(stream).connect(an);
+    an=ac.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0;buf=new Float32Array(8192);ac.createMediaStreamSource(stream).connect(an);
     ear=new Ear();on=true;stream.getTracks()[0].onended=micOff;$('mic').textContent='Mikrofon läuft – stoppen';if(!demo)draw();loop()}
   catch(e){$('warn').hidden=false;$('warn').textContent=e&&e.name==='NotFoundError'?'Kein Mikrofon gefunden.':'Mikrofon nicht freigegeben. Öffne die Seite in Safari oder Chrome, erlaube das Mikrofon und lade neu.'}
   busy=false};
