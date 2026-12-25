@@ -5,6 +5,13 @@
 import "./src/env.js";
 
 /** @type {import("next").NextConfig} */
-const config = {};
+const config = {
+  async rewrites() {
+    return [
+      { source: "/tannenbaum", destination: "/tannenbaum.html" },
+      { source: "/tannebaum", destination: "/tannenbaum.html" },
+    ];
+  },
+};
 
 export default config;
